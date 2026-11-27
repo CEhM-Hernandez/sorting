@@ -1,5 +1,5 @@
 import { BookOpen, CircleAlert, Pencil } from 'lucide-react';
-import { type FormEvent, useState } from 'react';
+import { type FormEvent, type ReactNode, useState } from 'react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import {
@@ -15,14 +15,19 @@ import {
 import { Input } from '@/components/ui/input';
 import { Kbd } from '@/components/ui/kbd';
 import { Label } from '@/components/ui/label';
-import { exampleArray } from '@/lib/shell-sort';
 
 export function GuideDialog({
   open,
   onOpenChange,
+  title,
+  explanation,
+  instructions,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  title: string;
+  explanation: string;
+  instructions: ReactNode;
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -38,30 +43,10 @@ export function GuideDialog({
       </DialogTrigger>
       <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto motion-reduce:animate-none">
         <DialogHeader>
-          <DialogTitle>¿Cómo funciona Shell Sort?</DialogTitle>
-          <DialogDescription>
-            Shell Sort ordena por inserción, primero a distancia y al final
-            entre vecinos.
-          </DialogDescription>
+          <DialogTitle>¿Cómo funciona {title}?</DialogTitle>
+          <DialogDescription>{explanation}</DialogDescription>
         </DialogHeader>
-        <ol className="guide-list">
-          <li>
-            <strong>Elige un salto.</strong> <code>salto</code> empieza en la
-            mitad del tamaño del array. Los índices separados por ese salto
-            forman un grupo.
-          </li>
-          <li>
-            <strong>Ordena cada grupo.</strong> Guarda el valor actual en{' '}
-            <code>valorActual</code> y desplaza los valores mayores para abrirle
-            espacio. Por eso puedes ver un valor repetido durante un
-            desplazamiento.
-          </li>
-          <li>
-            <strong>Reduce el salto.</strong> Repite con saltos cada vez más
-            pequeños. Cuando
-            <code> salto = 1</code>, la última pasada ordena el array completo.
-          </li>
-        </ol>
+        <ol className="guide-list">{instructions}</ol>
         <p className="guide-note">
           Cada paso muestra el estado después de ejecutar la línea resaltada.
           Usa <Kbd>←</Kbd> y <Kbd>→</Kbd> para navegar o <Kbd>Espacio</Kbd> para
@@ -82,14 +67,19 @@ export function EditArrayDialog({
   array,
   onOpenChange,
   onApply,
+  example,
+  range,
 }: {
   open: boolean;
   array: readonly number[];
   onOpenChange: (open: boolean) => void;
   onApply: (array: number[]) => void;
+  example: readonly number[];
+  range: { min: number; max: number };
 }) {
   const [draft, setDraft] = useState('');
   const [error, setError] = useState('');
+  const rangeLabel = `${String(range.min).replace('-', '−')} al ${range.max}`;
 
   function handleOpenChange(nextOpen: boolean) {
     if (nextOpen) {
@@ -108,9 +98,9 @@ export function EditArrayDialog({
       entries.length < 2 ||
       entries.length > 12 ||
       entries.some((entry) => !/^-?\d+$/.test(entry)) ||
-      values.some((value) => value < -99 || value > 99)
+      values.some((value) => value < range.min || value > range.max)
     ) {
-      setError('Introduce entre 2 y 12 números enteros del −99 al 99.');
+      setError(`Introduce entre 2 y 12 números enteros del ${rangeLabel}.`);
       return;
     }
 
@@ -129,7 +119,7 @@ export function EditArrayDialog({
         <DialogHeader>
           <DialogTitle>Editar el array</DialogTitle>
           <DialogDescription>
-            Escribe entre 2 y 12 números enteros del −99 al 99, separados por
+            Escribe entre 2 y 12 números enteros del {rangeLabel}, separados por
             comas o espacios.
           </DialogDescription>
         </DialogHeader>
@@ -157,7 +147,7 @@ export function EditArrayDialog({
               type="button"
               variant="ghost"
               onClick={() => {
-                setDraft(exampleArray.join(', '));
+                setDraft(example.join(', '));
                 setError('');
               }}
             >

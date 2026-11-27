@@ -1,6 +1,6 @@
-type Run = readonly number[];
+export type Run = readonly number[];
 
-function naturalRuns(values: readonly number[]): Run[] {
+export function naturalRuns(values: readonly number[]): Run[] {
   const runs: Run[] = [];
   let start = 0;
 
@@ -15,7 +15,10 @@ function naturalRuns(values: readonly number[]): Run[] {
   return runs;
 }
 
-function mergeRuns(group: readonly Run[]): Run {
+export function mergeRuns(
+  group: readonly Run[],
+  onComparison?: () => void,
+): Run {
   const runs = group.filter((run) => run.length > 0);
   if (runs.length < 2) return runs[0] ?? [];
 
@@ -28,11 +31,10 @@ function mergeRuns(group: readonly Run[]): Run {
     let smallest = Infinity;
 
     for (let run = 0; run < runs.length; run++) {
+      if (positions[run] === runs[run].length) continue;
       const head = runs[run][positions[run]];
-      if (
-        positions[run] < runs[run].length &&
-        (nextRun === -1 || head < smallest)
-      ) {
+      if (nextRun !== -1) onComparison?.();
+      if (nextRun === -1 || head < smallest) {
         nextRun = run;
         smallest = head;
       }
@@ -43,6 +45,21 @@ function mergeRuns(group: readonly Run[]): Run {
   }
 
   return merged;
+}
+
+export function expandCapacities([first, second, third]: readonly number[]) {
+  return [first + second + third, first + second, first];
+}
+
+export function distributeRuns(
+  runs: readonly Run[],
+  capacities: readonly number[],
+) {
+  let offset = 0;
+  const emptyRun: Run = [];
+  return capacities.map((capacity) =>
+    Array.from({ length: capacity }, () => runs[offset++] ?? emptyRun),
+  );
 }
 
 export function cascadeMergeSort(
@@ -58,15 +75,10 @@ export function cascadeMergeSort(
   // three input tapes; the fourth (the first output tape) starts empty.
   let capacities = [1, 0, 0];
   while (capacities[0] + capacities[1] + capacities[2] < runs.length) {
-    const [first, second, third] = capacities;
-    capacities = [first + second + third, first + second, first];
+    capacities = expandCapacities(capacities);
   }
 
-  let offset = 0;
-  const emptyRun: Run = [];
-  let tapes = capacities.map((capacity) =>
-    Array.from({ length: capacity }, () => runs[offset++] ?? emptyRun),
-  );
+  let tapes = distributeRuns(runs, capacities);
 
   let pass = 0;
   while (tapes[1].length > 0) {

@@ -65,16 +65,16 @@ type Frame = {
   marks?: { indices: number[]; kind: 'compare' | 'write' };
 };
 
-export type SortStep = Frame & {
-  array: readonly number[];
-  variables: Variables;
-  comparisons: number;
-  writes: number;
-};
+type ShellStep = SortStep &
+  Frame & {
+    variables: Variables;
+    comparisons: number;
+    writes: number;
+  };
 
 export function traceShellSort(input: readonly number[]) {
   let valores = [...input];
-  const steps: SortStep[] = [];
+  const steps: ShellStep[] = [];
   const gaps: number[] = [];
   let comparisons = 0;
   let writes = 0;
@@ -269,3 +269,5 @@ export function traceShellSort(input: readonly number[]) {
 
   return { steps, gaps };
 }
+
+import type { SortStep } from './sort-step';

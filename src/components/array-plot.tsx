@@ -1,14 +1,15 @@
 import { ChevronRight } from 'lucide-react';
 import { type CSSProperties, Fragment, useMemo } from 'react';
 import { Badge } from '@/components/ui/badge';
-import type { SortStep } from '@/lib/shell-sort';
+import type { SortStep } from '@/lib/sort-step';
 import { cn } from '@/lib/utils';
 
 function getScale(array: readonly number[]) {
   const min = Math.min(0, ...array);
   const max = Math.max(0, ...array);
   const spread = max - min;
-  const interval = [2, 5, 10, 25, 50].find((size) => size * 4 >= spread) ?? 50;
+  const interval =
+    [2, 5, 10, 25, 50, 100, 250].find((size) => size * 4 >= spread) ?? 250;
   const lower = Math.floor(min / interval) * interval;
   const upper = Math.max(
     lower + interval,
@@ -29,17 +30,24 @@ function getScale(array: readonly number[]) {
 export function ArrayPlot({
   original,
   step,
-  gaps,
+  passes,
+  passLabel,
+  currentPass,
+  formatPass,
   motionDuration,
 }: {
   original: readonly number[];
   step: SortStep;
-  gaps: readonly number[];
+  passes: readonly number[];
+  passLabel: string;
+  currentPass: number | undefined;
+  formatPass?: (pass: number) => string;
   motionDuration: number;
 }) {
   const { ticks, position } = useMemo(() => getScale(original), [original]);
-  const currentGap = step.variables.salto;
   const sorted = step.line === 'finish';
+  const currentPassIndex =
+    currentPass === undefined ? -1 : passes.indexOf(currentPass);
 
   return (
     <>
@@ -87,7 +95,7 @@ export function ArrayPlot({
                 // biome-ignore lint/suspicious/noArrayIndexKey: The index is the identity of this slot.
                 key={index}
                 className="plot-column"
-                aria-label={`Índice ${index}: ${value}${mark === 'compare' ? ', seleccionado' : ''}${mark === 'write' ? ', desplazamiento o inserción' : ''}`}
+                aria-label={`Índice ${index}: ${value}${mark === 'compare' ? ', seleccionado' : ''}${mark === 'write' ? ', recién escrito' : ''}`}
               >
                 <div
                   className="plot-column-content"
@@ -120,21 +128,22 @@ export function ArrayPlot({
       </figure>
       <div className="plot-meta">
         <div className="gap-sequence">
-          <span>Saltos</span>
-          {gaps.map((gap, index) => (
-            <Fragment key={gap}>
+          <span>{passes.length === 0 ? 'Sin pasadas' : passLabel}</span>
+          {passes.map((pass, index) => (
+            <Fragment key={pass}>
               {index > 0 && <ChevronRight size={12} aria-hidden="true" />}
               <Badge
-                variant={currentGap === gap ? 'default' : 'outline'}
+                variant={currentPass === pass ? 'default' : 'outline'}
                 className={cn(
                   'gap-chip',
-                  currentGap !== undefined &&
-                    currentGap < gap &&
+                  (sorted ||
+                    index < currentPassIndex ||
+                    (currentPass !== undefined && currentPassIndex === -1)) &&
                     'gap-chip--past',
                 )}
-                aria-current={currentGap === gap ? 'step' : undefined}
+                aria-current={currentPass === pass ? 'step' : undefined}
               >
-                {gap}
+                {formatPass ? formatPass(pass) : pass}
               </Badge>
             </Fragment>
           ))}
